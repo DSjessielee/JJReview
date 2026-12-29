@@ -239,7 +239,7 @@ const club = {
         // Place within everyone who sat the same direction (NS or EW) across all sections.
         const field = g.rows.filter((r) => r.direction === row.direction && r.pct != null);
         return {
-          id: g.id, date: parseDate(g.date), event: g.event, rating: g.rating,
+          id: g.id, date: parseDate(g.date), club: g.club || 'Apple II DBC', event: g.event, rating: g.rating,
           section: row.section, direction: row.direction, strat: row.strat,
           partner: row.players.filter((p) => p.name.toLowerCase() !== target).map(display).join(' & ')
             || row.names.split(' - ').find((n) => n.toLowerCase() !== target) || '',
@@ -259,13 +259,12 @@ const club = {
     renderChipSlicer($('.partner-slicer', root), 'Partner', countOptions(yearGames.map((g) => [g.partner])),
       this.partners, (sel) => { this.partners = sel; this.render(); });
     const games = this.partners ? yearGames.filter((g) => this.partners.has(g.partner)) : yearGames;
-    const played = this.data.games.filter((g) => g.status === 'ok' && inYear(root, parseDate(g.date))).length;
     const pcts = games.map((g) => g.pct);
     const best = games.reduce((b, g) => (!b || g.pct > b.pct ? g : b), null);
     const top3 = games.filter((g) => g.place <= 3).length;
 
     renderTiles(root, [
-      ['Games played', games.length, `of ${played} Friday games with results`],
+      ['Games played', games.length, 'with results'],
       ['Average %', fmtPct(avg(pcts)), games.length ? `median ${fmtPct(median(pcts))}` : ''],
       ['Best game', best ? fmtPct(best.pct) : '–', best ? fmtDate(best.date) : ''],
       ['Masterpoints', games.reduce((s, g) => s + g.mps, 0).toFixed(2), 'total won'],
@@ -296,6 +295,7 @@ const club = {
 
     renderTable($('.log', root), [
       { key: 'date', label: 'Date', fmt: (r) => `<a href="https://my.acbl.org/club-results/details/${r.id}" target="_blank" rel="noopener">${fmtDate(r.date)}</a>` },
+      { key: 'club', label: 'Club' },
       { key: 'event', label: 'Event' },
       { key: 'rating', label: 'Rating' },
       { key: 'partner', label: 'Partner' },

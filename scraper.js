@@ -112,7 +112,7 @@ async function scrapeMyClubResults(page, playerId) {
         const [y, m, d] = c[0].split('-');
         return {
           id: link.getAttribute('href').split('/').pop(),
-          date: `${m}/${d}/${y}`, event: c[2], type: 'PAIRS', rating: '', session: c[3], tables: null
+          date: `${m}/${d}/${y}`, club: c[1], event: c[2], type: 'PAIRS', rating: '', session: c[3], tables: null
         };
       })
       .filter(Boolean);

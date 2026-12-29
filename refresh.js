@@ -32,6 +32,26 @@ function needsFetch(item) {
   return item.status !== 'ok' || (Date.now() - parseDate(item.date)) / 86400000 < REFETCH_DAYS;
 }
 
+// Online sites that award masterpoints but publish no club game pages (BBO, IntoBridge).
+const NO_GAME_PAGES = new Set(['253138', '280073']);
+
+// Older games at other clubs and online aren't on My Results. The masterpoint history says
+// where and when she won points, so take that club's games from those dates; the ones she
+// didn't play in are hidden by the site. (Uses the history saved by the previous refresh.)
+async function listOtherClubs(page, found) {
+  const have = new Set(found.map((g) => g.date));
+  const wanted = loadData('history').games.filter((a) => /^\d+$/.test(a.sanction) && a.sanction !== CLUB_ID
+    && !NO_GAME_PAGES.has(a.sanction) && !have.has(a.date));
+  const games = [];
+  for (const sanction of new Set(wanted.map((a) => a.sanction))) {
+    const awards = wanted.filter((a) => a.sanction === sanction);
+    const dates = new Set(awards.map((a) => a.date));
+    const list = await scrapeClubList(page, sanction);
+    games.push(...list.filter((g) => dates.has(g.date)).map((g) => ({ ...g, club: awards[0].location })));
+  }
+  return games;
+}
+
 // Each source: where it caches, how to list items, and how to fetch one item's details.
 const SOURCES = {
   club: {
@@ -41,9 +61,10 @@ const SOURCES = {
       const games = await scrapeClubList(page, CLUB_ID);
       const ids = new Set(games.map((g) => g.id));
       const mine = (await scrapeMyClubResults(page, PLAYER_ID)).filter((g) => !ids.has(g.id));
-      return [...mine, ...games].sort((a, b) => parseDate(b.date) - parseDate(a.date));
+      const others = await listOtherClubs(page, mine);
+      return [...mine, ...others, ...games].sort((a, b) => parseDate(b.date) - parseDate(a.date));
     },
-    keep: (g) => parseDate(g.date).getDay() === 5,
+    keep: () => true,
     fetch: async (page, game) => { game.rows = await scrapeGameDetails(page, game.id); }
   },
   live: {

@@ -30,10 +30,12 @@ function slimClub(data) {
     updatedAt: data.updatedAt,
     games: data.games
       .filter((g) => g.status === 'ok' && g.rows)
-      .map(({ id, date, event, type, rating, session, tables, status, rows }) => ({
-        id, date, event, type, rating, session, tables, status,
+      .map(({ id, date, club, event, type, rating, session, tables, status, rows }) => ({
+        id, date, club, event, type, rating, session, tables, status,
         rows: rows.map((r) => (isPlayer(r) ? r : { direction: r.direction, pct: r.pct, players: [], names: '' }))
       }))
+      // Games she didn't play in aren't shown, so don't publish them.
+      .filter((g) => g.rows.some((r) => r.players.length))
   };
 }
 
